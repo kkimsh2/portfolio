@@ -24,7 +24,7 @@ PORTFOLIO_PATH = DATA_DIR / "portfolio.json"
 MIN_REQUIRED_UPLOAD_MB = 3072
 DEFAULT_CONFIG_UPLOAD_MB = 5120
 
-ASSET_TYPES = ("storyboard", "object", "screenshot", "video")
+ASSET_TYPES = ("storyboard", "object", "screenshot")
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi"}
 
@@ -97,7 +97,7 @@ def render_hms_inputs(label: str, initial_sec: float, key_prefix: str) -> float:
     init_s = total % 60
     st.markdown(f"**{label}** (`HH:MM:SS`)")
     c1, c2, c3 = st.columns(3)
-    h = c1.number_input("시간(시)", min_value=0, max_value=99, value=int(init_h), step=1, key=f"{key_prefix}_h")
+    h = c1.number_input("시", min_value=0, max_value=99, value=int(init_h), step=1, key=f"{key_prefix}_h")
     m = c2.number_input("분", min_value=0, max_value=59, value=int(init_m), step=1, key=f"{key_prefix}_m")
     s = c3.number_input("초", min_value=0, max_value=59, value=int(init_s), step=1, key=f"{key_prefix}_s")
     return float(h * 3600 + m * 60 + s)
@@ -105,7 +105,7 @@ def render_hms_inputs(label: str, initial_sec: float, key_prefix: str) -> float:
 
 def seed_data() -> dict[str, Any]:
     return {
-        "version": 4,
+        "version": 5,
         "creator": {
             "name": "김민우 (Min-woo Kim)",
             "role": "비디오 & 일러스트레이터",
@@ -129,16 +129,17 @@ def seed_data() -> dict[str, Any]:
                     {
                         "id": "sb-01",
                         "type": "storyboard",
-                        "title": "00:00:01 — 오프닝 (Opening)",
+                        "title": "00:00:00 — 오프닝 (Opening)",
                         "file_path": "",
                         "thumb_path": "",
                         "start_sec": 0.0,
+                        "duration_sec": 6.0,
                         "end_sec": 6.0,
                         "order": 1,
                         "storyboard_group": "오프닝 (Opening)",
                         "objects": ["캐릭터", "포물/소품"],
                         "environments": ["도시 야경", "사이버펑크"],
-                        "notes": "Frame 00:01 | 1920x1080",
+                        "notes": "Frame 00:00 | 1920x1080",
                     },
                     {
                         "id": "sb-02",
@@ -147,6 +148,7 @@ def seed_data() -> dict[str, Any]:
                         "file_path": "",
                         "thumb_path": "",
                         "start_sec": 6.0,
+                        "duration_sec": 8.0,
                         "end_sec": 14.0,
                         "order": 2,
                         "storyboard_group": "액션 보드 (Action Board)",
@@ -161,6 +163,7 @@ def seed_data() -> dict[str, Any]:
                         "file_path": "",
                         "thumb_path": "",
                         "start_sec": 14.0,
+                        "duration_sec": 8.0,
                         "end_sec": 22.0,
                         "order": 3,
                         "storyboard_group": "메인 시퀀스 (Main Sequence)",
@@ -169,60 +172,19 @@ def seed_data() -> dict[str, Any]:
                         "notes": "ACTIVE FRAME · 1920x1080",
                     },
                     {
-                        "id": "sb-04",
-                        "type": "storyboard",
-                        "title": "00:00:22 — 빌딩 숲 조망",
-                        "file_path": "",
-                        "thumb_path": "",
-                        "start_sec": 22.0,
-                        "end_sec": 31.0,
-                        "order": 4,
-                        "storyboard_group": "메인 시퀀스 (Main Sequence)",
-                        "objects": ["탈것"],
-                        "environments": ["자연/야외", "도시 야경"],
-                        "notes": "Frame 00:22 | 1920x1080",
-                    },
-                    {
-                        "id": "sb-05",
-                        "type": "storyboard",
-                        "title": "00:00:31 — 캐릭터 클로즈업",
-                        "file_path": "",
-                        "thumb_path": "",
-                        "start_sec": 31.0,
-                        "end_sec": 45.0,
-                        "order": 5,
-                        "storyboard_group": "액션 보드 (Action Board)",
-                        "objects": ["캐릭터"],
-                        "environments": ["실내"],
-                        "notes": "Frame 00:31 | 1920x1080",
-                    },
-                    {
                         "id": "obj-01",
                         "type": "object",
                         "title": "주인공 '진' 캐릭터 시트",
                         "file_path": "",
                         "thumb_path": "",
                         "start_sec": 0.0,
+                        "duration_sec": 0.0,
                         "end_sec": 0.0,
-                        "order": 6,
+                        "order": 4,
                         "storyboard_group": "",
                         "objects": ["캐릭터"],
                         "environments": ["실내"],
                         "notes": "캐릭터 디자인 | 원화",
-                    },
-                    {
-                        "id": "obj-02",
-                        "type": "object",
-                        "title": "거리 디테일 프롭 & 소품",
-                        "file_path": "",
-                        "thumb_path": "",
-                        "start_sec": 0.0,
-                        "end_sec": 0.0,
-                        "order": 7,
-                        "storyboard_group": "",
-                        "objects": ["포물/소품", "메카닉"],
-                        "environments": ["도시 야경"],
-                        "notes": "프롭 디자인",
                     },
                     {
                         "id": "scr-01",
@@ -231,8 +193,9 @@ def seed_data() -> dict[str, Any]:
                         "file_path": "",
                         "thumb_path": "",
                         "start_sec": 14.0,
+                        "duration_sec": 8.0,
                         "end_sec": 22.0,
-                        "order": 8,
+                        "order": 5,
                         "storyboard_group": "메인 시퀀스 (Main Sequence)",
                         "objects": ["포물/소품"],
                         "environments": ["사이버펑크", "도시 야경"],
@@ -331,125 +294,23 @@ def inject_theme_css() -> None:
     st.markdown(
         """
         <style>
-          .stApp {
-            background-color: #0e1116;
-            color: #f3f4f6;
-          }
-          [data-testid="stSidebar"] {
-            background-color: #141820;
-            border-right: 1px solid #262c38;
-          }
-          .proj-title {
-            font-size: 1.55rem;
-            font-weight: 700;
-            margin-bottom: 0.25rem;
-            color: #f9fafb;
-          }
-          .proj-credits {
-            color: #9ca3af;
-            font-size: 0.92rem;
-            margin-bottom: 0.55rem;
-          }
-          .chip-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-bottom: 14px;
-          }
-          .chip {
-            background: #1d222d;
-            border: 1px solid #303746;
-            color: #d1d5db;
-            padding: 3px 10px;
-            border-radius: 6px;
-            font-size: 0.78rem;
-          }
-          .strip-header {
-            font-size: 1.02rem;
-            font-weight: 600;
-            margin: 14px 0 8px 0;
-            color: #e5e7eb;
-          }
-          .card-box {
-            background: #141820;
-            border: 1px solid #262c38;
-            border-radius: 8px;
-            padding: 10px;
-            margin-bottom: 12px;
-          }
-          .card-active {
-            border: 2px solid #ef4444 !important;
-            box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35);
-          }
-          .card-title {
-            font-weight: 600;
-            font-size: 0.92rem;
-            color: #f3f4f6;
-            margin-top: 6px;
-          }
-          .card-sub {
-            color: #9ca3af;
-            font-size: 0.78rem;
-          }
-          .sync-panel {
-            background: #141820;
-            border: 1px solid #2b3240;
-            border-radius: 10px;
-            padding: 14px;
-            height: 100%;
-          }
-          .sync-badge {
-            display: inline-block;
-            background: #ef4444;
-            color: #ffffff;
-            font-size: 0.72rem;
-            font-weight: 700;
-            padding: 2px 8px;
-            border-radius: 999px;
-            margin-bottom: 8px;
-          }
-          /* Uniform 16:9 image sizing for storyboard strip & gallery cards */
-          .fixed-16x9 img {
-            width: 100% !important;
-            aspect-ratio: 16 / 9 !important;
-            object-fit: cover !important;
-            border-radius: 6px;
-            display: block;
-          }
-          .placeholder-16x9 {
-            aspect-ratio: 16 / 9;
-            width: 100%;
-            background: #191e28;
-            border: 1px dashed #374151;
-            border-radius: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #9ca3af;
-            font-size: 0.82rem;
-            text-align: center;
-            padding: 8px;
-          }
-          .creator-card {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 8px 0 14px 0;
-            border-bottom: 1px solid #262c38;
-            margin-bottom: 14px;
-          }
-          .creator-avatar {
-            width: 48px;
-            height: 48px;
-            border-radius: 999px;
-            background: #232a38;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            color: #f9fafb;
-            border: 1px solid #3b4456;
-          }
+          .stApp { background-color: #0e1116; color: #f3f4f6; }
+          [data-testid="stSidebar"] { background-color: #141820; border-right: 1px solid #262c38; }
+          .proj-title { font-size: 1.55rem; font-weight: 700; margin-bottom: 0.25rem; color: #f9fafb; }
+          .proj-credits { color: #9ca3af; font-size: 0.92rem; margin-bottom: 0.55rem; }
+          .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+          .chip { background: #1d222d; border: 1px solid #303746; color: #d1d5db; padding: 3px 10px; border-radius: 6px; font-size: 0.78rem; }
+          .strip-header { font-size: 1.02rem; font-weight: 600; margin: 14px 0 8px 0; color: #e5e7eb; }
+          .card-box { background: #141820; border: 1px solid #262c38; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+          .card-active { border: 2px solid #ef4444 !important; box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35); }
+          .card-title { font-weight: 600; font-size: 0.92rem; color: #f3f4f6; margin-top: 6px; }
+          .card-sub { color: #9ca3af; font-size: 0.78rem; }
+          .sync-panel { background: #141820; border: 1px solid #2b3240; border-radius: 10px; padding: 14px; height: 100%; }
+          .sync-badge { display: inline-block; background: #ef4444; color: #ffffff; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-bottom: 8px; }
+          .fixed-16x9 img { width: 100% !important; aspect-ratio: 16 / 9 !important; object-fit: cover !important; border-radius: 6px; display: block; }
+          .placeholder-16x9 { aspect-ratio: 16 / 9; width: 100%; background: #191e28; border: 1px dashed #374151; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #9ca3af; font-size: 0.82rem; text-align: center; padding: 8px; }
+          .creator-card { display: flex; align-items: center; gap: 12px; padding: 8px 0 14px 0; border-bottom: 1px solid #262c38; margin-bottom: 14px; }
+          .creator-avatar { width: 48px; height: 48px; border-radius: 999px; background: #232a38; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #f9fafb; border: 1px solid #3b4456; }
         </style>
         """,
         unsafe_allow_html=True,
@@ -468,32 +329,16 @@ def collect_facets(project: dict[str, Any]) -> dict[str, list[str]]:
         for e in a.get("environments") or []:
             if str(e).strip():
                 envs.add(str(e).strip())
-    return {
-        "groups": sorted(groups),
-        "objects": sorted(objs),
-        "environments": sorted(envs),
-    }
+    return {"groups": sorted(groups), "objects": sorted(objs), "environments": sorted(envs)}
 
 
-def validate_timeline(assets: list[dict[str, Any]]) -> list[str]:
-    warnings: list[str] = []
-    sbs = sorted(
-        [a for a in assets if a.get("type") == "storyboard"],
-        key=lambda x: (float(x.get("start_sec", 0)), float(x.get("end_sec", 0))),
-    )
-    for i, sb in enumerate(sbs):
-        s, e = float(sb.get("start_sec", 0)), float(sb.get("end_sec", 0))
-        title = sb.get("title") or sb.get("id")
-        if s >= e:
-            warnings.append(f"[{title}] 시작({sec_to_hms(s)})이 종료({sec_to_hms(e)})보다 크거나 같습니다.")
-        if i > 0:
-            prev = sbs[i - 1]
-            pe = float(prev.get("end_sec", 0))
-            if s < pe:
-                warnings.append(f"[{prev.get('title')}]과 [{title}] 구간이 {pe - s:.1f}s 겹칩니다.")
-            elif s > pe:
-                warnings.append(f"[{prev.get('title')}]과 [{title}] 사이에 {s - pe:.1f}s 빈 구간이 있습니다.")
-    return warnings
+def get_clip_range(sb: dict[str, Any]) -> tuple[float, float]:
+    start_s = max(0.0, float(sb.get("start_sec", 0.0)))
+    if "duration_sec" in sb and float(sb.get("duration_sec", 0.0)) > 0:
+        dur = float(sb["duration_sec"])
+        return start_s, start_s + dur
+    end_s = max(start_s, float(sb.get("end_sec", start_s)))
+    return start_s, end_s
 
 
 def render_uniform_image(item: dict[str, Any], active: bool = False) -> None:
@@ -511,37 +356,29 @@ def render_uniform_image(item: dict[str, Any], active: bool = False) -> None:
 
 
 def render_live_sync_video(
-    project: dict[str, Any],
     play_p: Path | None,
     stream_url: str,
     storyboards: list[dict[str, Any]],
     cur_sec: float,
-    state_key: str,
-) -> float:
-    """
-    Renders a left/right split:
-      - Left: HTML5 video player (with timeupdate polling via components.html when local/URL available)
-      - Right: Synchronized storyboard panel updated to current video time
-    """
+) -> None:
     left_col, right_col = st.columns([1.45, 1.0], gap="large")
-
-    sb_payload = [
-        {
+    sb_payload = []
+    for sb in storyboards:
+        s, e = get_clip_range(sb)
+        sb_payload.append({
             "id": sb.get("id", ""),
             "title": sb.get("title", ""),
-            "start_sec": float(sb.get("start_sec", 0.0)),
-            "end_sec": float(sb.get("end_sec", 0.0)),
+            "start_sec": s,
+            "end_sec": e,
+            "duration_sec": max(0.0, e - s),
             "group": sb.get("storyboard_group", ""),
             "notes": sb.get("notes", ""),
-        }
-        for sb in storyboards
-    ]
+        })
 
     with left_col:
         if play_p and play_p.suffix.lower() in VIDEO_EXTS:
-            # Streamlit st.video provides reliable local streaming even for 3GB+ files
             st.video(str(play_p), start_time=int(cur_sec))
-            st.caption(f"로컬 재생 소스: `{play_p.name}` ({format_size(play_p)})")
+            st.caption(f"재생 소스: `{play_p.name}` ({format_size(play_p)})")
         elif stream_url:
             embed_html = f"""
             <div style="width:100%;background:#090b0f;border-radius:10px;overflow:hidden;border:1px solid #262c38;">
@@ -565,7 +402,7 @@ def render_live_sync_video(
                 const t = vid.currentTime || 0;
                 const hit = cuts.find(c => t >= c.start_sec && t < c.end_sec) || null;
                 box.innerHTML = hit
-                  ? `<b>실시간 싱크 (${{fmt(t)}})</b>: ${{hit.title}} <span style="color:#9ca3af;">(${{fmt(hit.start_sec)}} ~ ${{fmt(hit.end_sec)}})</span>`
+                  ? `<b>실시간 싱크 (${{fmt(t)}})</b>: ${{hit.title}} <span style="color:#9ca3af;">(길이 ${{fmt(hit.duration_sec)}})</span>`
                   : `<b>실시간 싱크 (${{fmt(t)}})</b>: 연결된 콘티 없음`;
               }}
               if (vid) {{
@@ -583,48 +420,43 @@ def render_live_sync_video(
         else:
             st.markdown(
                 "<div class='placeholder-16x9' style='min-height:320px;'>"
-                "16:9 영상 미등록 · 관리자 모드에서 로컬 경로 지정 또는 스트리밍 URL/업로드 가능</div>",
+                "영상을 업로드하면 여기에 바로 표시됩니다.</div>",
                 unsafe_allow_html=True,
             )
 
     active_sb = None
     for sb in storyboards:
-        if float(sb.get("start_sec", 0)) <= cur_sec < float(sb.get("end_sec", 0)):
+        s, e = get_clip_range(sb)
+        if s <= cur_sec < e:
             active_sb = sb
             break
-    if active_sb is None and storyboards and cur_sec >= float(storyboards[-1].get("end_sec", 0)):
-        active_sb = storyboards[-1]
+    if active_sb is None and storyboards:
+        last_s, last_e = get_clip_range(storyboards[-1])
+        if cur_sec >= last_e:
+            active_sb = storyboards[-1]
 
     with right_col:
         st.markdown("<div class='sync-panel'>", unsafe_allow_html=True)
         st.markdown("<span class='sync-badge'>SYNCED STORYBOARD</span>", unsafe_allow_html=True)
         if active_sb:
+            s, e = get_clip_range(active_sb)
             render_uniform_image(active_sb, active=True)
             st.markdown(f"### {active_sb.get('title', '제목 없음')}")
-            s_tc = format_tc(float(active_sb.get("start_sec", 0)))
-            e_tc = format_tc(float(active_sb.get("end_sec", 0)))
-            st.caption(f"구간: {s_tc} ~ {e_tc} · 그룹: {active_sb.get('storyboard_group') or '-'}")
+            st.caption(f"시작 {format_tc(s)} · 길이 {format_tc(max(0.0, e - s))} · 종료 {format_tc(e)}")
             if active_sb.get("notes"):
                 st.write(active_sb["notes"])
-            objs = active_sb.get("objects") or []
-            envs = active_sb.get("environments") or []
-            if objs or envs:
-                st.caption(f"오브젝트: {', '.join(objs) or '-'} | 환경: {', '.join(envs) or '-'}")
         else:
-            st.markdown("<div class='placeholder-16x9'>현재 시점에 매칭되는 콘티가 없습니다.</div>", unsafe_allow_html=True)
+            st.markdown("<div class='placeholder-16x9'>현재 재생바 위치에 해당하는 콘티가 없습니다.</div>", unsafe_allow_html=True)
         st.markdown("</div>", unsafe_allow_html=True)
-
-    return cur_sec
 
 
 def render_portfolio_view(data: dict[str, Any]) -> None:
     projects = data.get("projects", [])
     if not projects:
-        st.info("등록된 프로젝트가 없습니다. 사이드바의 [관리자 모드]에서 프로젝트를 추가하세요.")
+        st.info("등록된 프로젝트가 없습니다. 관리자 모드에서 프로젝트를 생성하세요.")
         return
 
     creator = data.get("creator", {})
-
     with st.sidebar:
         st.markdown(
             f"""
@@ -638,15 +470,8 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
             """,
             unsafe_allow_html=True,
         )
-        st.caption(creator.get("bio", ""))
-
-        st.markdown("### 필터 및 탐색 (Filters)")
         proj_labels = [p.get("title", p["id"]) for p in projects]
-        selected_proj_idx = st.selectbox(
-            "프로젝트 (Project)",
-            range(len(projects)),
-            format_func=lambda i: proj_labels[i],
-        )
+        selected_proj_idx = st.selectbox("프로젝트 (Project)", range(len(projects)), format_func=lambda i: proj_labels[i])
         project = projects[selected_proj_idx]
         facets = collect_facets(project)
 
@@ -699,32 +524,23 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
     st.session_state.setdefault(state_key, 0.0)
     cur_sec = float(st.session_state[state_key])
 
-    # Left: Video / Right: Synchronized Storyboard
-    cur_sec = render_live_sync_video(
-        project=project,
-        play_p=play_p,
-        stream_url=stream_url,
-        storyboards=filtered_sbs,
-        cur_sec=cur_sec,
-        state_key=state_key,
-    )
+    render_live_sync_video(play_p, stream_url, filtered_sbs, cur_sec)
 
-    # Sync scrubber & step controls
     c1, c2, c3, c4 = st.columns([1.2, 1.2, 6.2, 1.8])
     with c1:
         if st.button("◀ 이전 컷", use_container_width=True):
-            prevs = [s for s in filtered_sbs if float(s.get("start_sec", 0)) < cur_sec - 0.5]
-            st.session_state[state_key] = float(prevs[-1].get("start_sec", 0)) if prevs else 0.0
+            prevs = [s for s in filtered_sbs if get_clip_range(s)[0] < cur_sec - 0.5]
+            st.session_state[state_key] = get_clip_range(prevs[-1])[0] if prevs else 0.0
             st.rerun()
     with c2:
         if st.button("다음 컷 ▶", use_container_width=True):
-            nexts = [s for s in filtered_sbs if float(s.get("start_sec", 0)) > cur_sec + 0.5]
+            nexts = [s for s in filtered_sbs if get_clip_range(s)[0] > cur_sec + 0.5]
             if nexts:
-                st.session_state[state_key] = float(nexts[0].get("start_sec", 0))
+                st.session_state[state_key] = get_clip_range(nexts[0])[0]
                 st.rerun()
     with c3:
         scrub = st.slider(
-            "타임코드 동기화 (초)",
+            "재생바 위치 (초)",
             0.0,
             max(duration, 1.0),
             min(cur_sec, max(duration, 1.0)),
@@ -736,24 +552,24 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
             cur_sec = float(scrub)
     with c4:
         st.markdown(
-            f"<div style='text-align:right;font-family:monospace;padding-top:6px;'>"
-            f"{format_tc(cur_sec)} / {format_tc(duration)}</div>",
+            f"<div style='text-align:right;font-family:monospace;padding-top:6px;'>{format_tc(cur_sec)} / {format_tc(duration)}</div>",
             unsafe_allow_html=True,
         )
 
-    # Uniform-sized Storyboard strip under video
     st.markdown("<div class='strip-header'>스토리보드 동기화 스트립 (Synchronized Storyboard Strip)</div>", unsafe_allow_html=True)
     active_sb = None
     for sb in filtered_sbs:
-        if float(sb.get("start_sec", 0)) <= cur_sec < float(sb.get("end_sec", 0)):
+        s, e = get_clip_range(sb)
+        if s <= cur_sec < e:
             active_sb = sb
             break
-    if active_sb is None and filtered_sbs and cur_sec >= float(filtered_sbs[-1].get("end_sec", 0)):
+    if active_sb is None and filtered_sbs and cur_sec >= get_clip_range(filtered_sbs[-1])[1]:
         active_sb = filtered_sbs[-1]
 
     if filtered_sbs:
         strip_cols = st.columns(min(len(filtered_sbs), 6))
         for idx, sb in enumerate(filtered_sbs[:6]):
+            s, e = get_clip_range(sb)
             is_act = active_sb is not None and sb.get("id") == active_sb.get("id")
             with strip_cols[idx % len(strip_cols)]:
                 cls = "card-box card-active" if is_act else "card-box"
@@ -761,14 +577,13 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
                 render_uniform_image(sb, active=is_act)
                 st.markdown(f"<div class='card-sub'>{sb.get('title', '')}</div>", unsafe_allow_html=True)
                 st.markdown("</div>", unsafe_allow_html=True)
-                btn_lbl = "▶ 싱크 중" if is_act else f"{format_tc(float(sb.get('start_sec', 0)))} 이동"
+                btn_lbl = "▶ 싱크 중" if is_act else f"{format_tc(s)} 이동"
                 if st.button(btn_lbl, key=f"strip_{project['id']}_{sb.get('id')}_{idx}", use_container_width=True):
-                    st.session_state[state_key] = float(sb.get("start_sec", 0))
+                    st.session_state[state_key] = s
                     st.rerun()
     else:
         st.caption("선택된 스토리보드 그룹에 해당하는 컷이 없습니다.")
 
-    # Only Objects & Screenshots tabs (per user request)
     tabs = st.tabs(["오브젝트 (Objects)", "스크린샷 (Screenshots)"])
     for tab, t_type in zip(tabs, ["object", "screenshot"]):
         with tab:
@@ -792,7 +607,7 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
 
 
 def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
-    st.subheader("관리자 모드 — 로컬 경로 지정 / 대용량 업로드(3GB+) / 콘티 타임라인")
+    st.subheader("관리자 모드 — 재생바 기준 콘티 길이 지정 / 영상 업로드")
     st.caption(f"권장 업로드 한도: 최소 {MIN_REQUIRED_UPLOAD_MB}MB(3GB) 이상 · config.toml 기본 {DEFAULT_CONFIG_UPLOAD_MB}MB(5GB)")
     if not st.session_state.get("is_admin", False):
         with st.form("admin_login"):
@@ -809,34 +624,38 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
         st.session_state["is_admin"] = False
         st.rerun()
 
+    vid = project.setdefault("video", {})
+    duration = float(vid.get("duration_sec") or 85.0)
+    state_key = f"play_sec_{project['id']}"
+    cur_sec = float(st.session_state.get(state_key, 0.0))
+
     t_vid, t_asset, t_tl, t_proj = st.tabs([
-        "영상 등록 (경로 지정 / 스트리밍 URL / 업로드)",
-        "콘티·오브젝트·스크린샷 추가",
-        "영상-콘티 타임라인 편집",
+        "영상 업로드 및 길이",
+        "재생바 위치 기준 콘티 추가",
+        "콘티 길이 일괄 편집",
         "새 프로젝트 생성",
     ])
 
     with t_vid:
-        vid = project.setdefault("video", {})
+        uploaded_vid = st.file_uploader(
+            "영상 업로드 (업로드 즉시 재생바/콘티 기준 영상으로 연결)",
+            type=["mp4", "mov", "m4v", "webm", "mkv"],
+            accept_multiple_files=False,
+        )
+        if uploaded_vid is not None:
+            saved = save_uploaded_stream(project["id"], "videos", uploaded_vid)
+            rel = str(saved.relative_to(BASE_DIR)).replace("\\", "/")
+            vid["proxy_path"] = rel
+            save_data(data)
+            st.success(f"업로드 완료: {rel}")
+            st.video(str(saved), start_time=int(cur_sec))
+
         with st.form("video_config_form"):
             master_path = st.text_input("원본 영상 로컬 경로", value=vid.get("master_path", ""))
-            proxy_path = st.text_input("웹 재생용 경량 프록시 로컬 경로 (선택)", value=vid.get("proxy_path", ""))
-            stream_url = st.text_input("실시간 타임코드 싱크용 스트리밍 URL (선택, 예: https://.../video.mp4)", value=vid.get("stream_url", ""))
-            duration_sec = render_hms_inputs("영상 길이", float(vid.get("duration_sec", 85.0)), f"vid_dur_{project['id']}")
-            uploaded_vid = st.file_uploader(
-                "또는 영상 파일 직접 업로드 (스트리밍 저장)",
-                type=["mp4", "mov", "m4v", "webm", "mkv"],
-                accept_multiple_files=False,
-            )
-            save_as_proxy = st.checkbox("업로드한 파일을 재생용 프록시로 연결", value=True)
+            proxy_path = st.text_input("재생용 영상 경로", value=vid.get("proxy_path", ""))
+            stream_url = st.text_input("스트리밍 URL (선택)", value=vid.get("stream_url", ""))
+            duration_sec = render_hms_inputs("전체 영상 길이", duration, f"vid_dur_{project['id']}")
             if st.form_submit_button("영상 설정 저장"):
-                if uploaded_vid is not None:
-                    saved = save_uploaded_stream(project["id"], "videos", uploaded_vid)
-                    rel = str(saved.relative_to(BASE_DIR)).replace("\\", "/")
-                    if save_as_proxy:
-                        proxy_path = rel
-                    else:
-                        master_path = rel
                 vid["master_path"] = master_path.strip()
                 vid["proxy_path"] = proxy_path.strip()
                 vid["stream_url"] = stream_url.strip()
@@ -846,21 +665,38 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
                 st.rerun()
 
     with t_asset:
+        play_p = resolve_local_path(vid.get("proxy_path", "")) or resolve_local_path(vid.get("master_path", ""))
+        if play_p and play_p.suffix.lower() in VIDEO_EXTS:
+            st.video(str(play_p), start_time=int(cur_sec))
+
+        playhead_sec = st.slider(
+            "콘티 시작 재생바 위치 (초)",
+            0.0,
+            max(duration, 1.0),
+            min(cur_sec, max(duration, 1.0)),
+            step=0.5,
+            key=f"admin_playhead_{project['id']}",
+        )
+        st.session_state[state_key] = float(playhead_sec)
+        st.info(f"선택한 재생바 위치: **{format_tc(playhead_sec)}**")
+
         with st.form("add_asset_form"):
             atype = st.selectbox("자산 유형", list(ASSET_TYPES))
             title = st.text_input("제목")
-            local_img = st.text_input("기존 로컬 이미지 경로 (선택)")
             uploads = st.file_uploader("이미지/콘티 업로드", type=["png", "jpg", "jpeg", "webp"], accept_multiple_files=True)
-            group = st.text_input("콘티 그룹")
-            start_s = hms_to_sec(st.text_input("시작 (HH:MM:SS)", value="00:00:00"), 0.0)
-            end_s = hms_to_sec(st.text_input("종료 (HH:MM:SS)", value="00:00:10"), 10.0)
+            group = st.text_input("콘티 그룹", value="메인 시퀀스 (Main Sequence)")
+            clip_len_sec = render_hms_inputs("이 콘티의 길이 (재생바 위치부터)", 6.0, f"clip_len_{project['id']}")
+            end_s = min(max(duration, playhead_sec + clip_len_sec), playhead_sec + clip_len_sec)
+            st.caption(f"적용 구간: {format_tc(playhead_sec)} ~ {format_tc(end_s)}")
             objs = st.text_input("오브젝트 태그 (쉼표 구분)")
             envs = st.text_input("환경 태그 (쉼표 구분)")
             notes = st.text_input("메모/캡션")
-            if st.form_submit_button("자산 등록"):
+            if st.form_submit_button("재생바 위치 기준으로 등록"):
                 assets = project.setdefault("assets", [])
                 obj_list = [x.strip() for x in objs.split(",") if x.strip()]
                 env_list = [x.strip() for x in envs.split(",") if x.strip()]
+                dur_val = float(clip_len_sec) if atype == "storyboard" else 0.0
+                end_val = float(playhead_sec + dur_val) if atype == "storyboard" else 0.0
                 if uploads:
                     for i, up in enumerate(uploads):
                         saved = save_uploaded_stream(project["id"], atype, up)
@@ -872,8 +708,9 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
                             "title": f"{title.strip()} #{i+1}" if title.strip() and len(uploads) > 1 else (title.strip() or up.name),
                             "file_path": rel,
                             "thumb_path": thumb,
-                            "start_sec": float(start_s),
-                            "end_sec": float(end_s),
+                            "start_sec": float(playhead_sec),
+                            "duration_sec": dur_val,
+                            "end_sec": end_val,
                             "order": len(assets) + 1,
                             "storyboard_group": group.strip(),
                             "objects": obj_list,
@@ -881,16 +718,15 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
                             "notes": notes.strip(),
                         })
                 else:
-                    src = resolve_local_path(local_img)
-                    thumb = make_thumbnail(src, f"{project['id']}_{uuid.uuid4().hex[:6]}") if src else ""
                     assets.append({
                         "id": f"{atype[:3]}-{uuid.uuid4().hex[:6]}",
                         "type": atype,
-                        "title": title.strip() or "제목 없음",
-                        "file_path": local_img.strip(),
-                        "thumb_path": thumb,
-                        "start_sec": float(start_s),
-                        "end_sec": float(end_s),
+                        "title": title.strip() or f"{format_tc(playhead_sec)} 콘티",
+                        "file_path": "",
+                        "thumb_path": "",
+                        "start_sec": float(playhead_sec),
+                        "duration_sec": dur_val,
+                        "end_sec": end_val,
                         "order": len(assets) + 1,
                         "storyboard_group": group.strip(),
                         "objects": obj_list,
@@ -898,29 +734,26 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
                         "notes": notes.strip(),
                     })
                 save_data(data)
-                st.success("자산이 등록되었습니다.")
+                st.success("재생바 위치 기준 콘티가 등록되었습니다.")
                 st.rerun()
 
     with t_tl:
-        for w in validate_timeline(project.get("assets", [])):
-            st.warning(w)
         sbs = [a for a in project.get("assets", []) if a.get("type") == "storyboard"]
         if sbs:
             with st.form("tl_edit_form"):
                 for sb in sbs:
-                    st.markdown(f"**{sb.get('title')}**")
-                    c1, c2, c3, c4 = st.columns([2, 2, 1, 3])
-                    sb["start_sec"] = hms_to_sec(
-                        c1.text_input("시작 (HH:MM:SS)", value=sec_to_hms(float(sb.get("start_sec", 0.0))), key=f"tl_s_{sb['id']}"),
-                        float(sb.get("start_sec", 0.0)),
+                    s, e = get_clip_range(sb)
+                    st.markdown(f"**{sb.get('title')}** (시작 {format_tc(s)})")
+                    c1, c2, c3 = st.columns([2, 2, 3])
+                    new_len = hms_to_sec(
+                        c1.text_input("길이 (HH:MM:SS)", value=sec_to_hms(max(0.0, e - s)), key=f"tl_len_{sb['id']}"),
+                        max(0.0, e - s),
                     )
-                    sb["end_sec"] = hms_to_sec(
-                        c2.text_input("종료 (HH:MM:SS)", value=sec_to_hms(float(sb.get("end_sec", 0.0))), key=f"tl_e_{sb['id']}"),
-                        float(sb.get("end_sec", 0.0)),
-                    )
-                    sb["order"] = c3.number_input("순서", 1, 9999, int(sb.get("order", 1)), step=1, key=f"tl_o_{sb['id']}")
-                    sb["storyboard_group"] = c4.text_input("그룹", str(sb.get("storyboard_group", "")), key=f"tl_g_{sb['id']}")
-                if st.form_submit_button("타임라인 저장"):
+                    sb["duration_sec"] = float(new_len)
+                    sb["end_sec"] = float(s + new_len)
+                    sb["order"] = c2.number_input("순서", 1, 9999, int(sb.get("order", 1)), step=1, key=f"tl_o_{sb['id']}")
+                    sb["storyboard_group"] = c3.text_input("그룹", str(sb.get("storyboard_group", "")), key=f"tl_g_{sb['id']}")
+                if st.form_submit_button("길이 일괄 저장"):
                     save_data(data)
                     st.success("저장되었습니다.")
                     st.rerun()
