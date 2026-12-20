@@ -669,8 +669,13 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
         if play_p and play_p.suffix.lower() in VIDEO_EXTS:
             st.video(str(play_p), start_time=int(cur_sec))
 
+        mark1_key = f"mark1_sec_{project['id']}"
+        mark2_key = f"mark2_sec_{project['id']}"
+        st.session_state.setdefault(mark1_key, float(cur_sec))
+        st.session_state.setdefault(mark2_key, min(float(duration), float(cur_sec) + 6.0))
+
         playhead_sec = st.slider(
-            "콘티 시작 재생바 위치 (초)",
+            "재생바 위치 (초)",
             0.0,
             max(duration, 1.0),
             min(cur_sec, max(duration, 1.0)),
@@ -678,37 +683,78 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
             key=f"admin_playhead_{project['id']}",
         )
         st.session_state[state_key] = float(playhead_sec)
-        st.info(f"선택한 재생바 위치: **{format_tc(playhead_sec)}**")
+
+        m_col1, m_col2, m_col3 = st.columns(3)
+        with m_col1:
+            if st.button("📍 위치 1 마킹 (시작)", use_container_width=True, key=f"btn_m1_{project['id']}"):
+                st.session_state[mark1_key] = float(playhead_sec)
+                st.rerun()
+        with m_col2:
+            if st.button("📍 위치 2 마킹 (끝)", use_container_width=True, key=f"btn_m2_{project['id']}"):
+                st.session_state[mark2_key] = float(playhead_sec)
+                st.rerun()
+        with m_col3:
+            if st.button("↺ 마킹 초기화", use_container_width=True, key=f"btn_m_reset_{project['id']}"):
+                st.session_state[mark1_key] = float(playhead_sec)
+                st.session_state[mark2_key] = min(float(duration), float(playhead_sec) + 6.0)
+                st.rerun()
+
+        m1 = float(st.session_state[mark1_key])
+        m2 = float(st.session_state[mark2_key])
+        start_s = min(m1, m2)
+        end_s = max(m1, m2)
+        clip_len_sec = max(0.0, end_s - start_s)
+
+        st.info(
+            f"위치 1: **{format_tc(m1)}** · 위치 2: **{format_tc(m2)}** "
+            f"→ 적용 구간 **{format_tc(start_s)} ~ {format_tc(end_s)}** (길이 **{format_tc(clip_len_sec)}**)"
+        )
 
         with st.form("add_asset_form"):
             atype = st.selectbox("자산 유형", list(ASSET_TYPES))
             title = st.text_input("제목")
             uploads = st.file_uploader("이미지/콘티 업로드", type=["png", "jpg", "jpeg", "webp"], accept_multiple_files=True)
             group = st.text_input("콘티 그룹", value="메인 시퀀스 (Main Sequence)")
-            clip_len_sec = render_hms_inputs("이 콘티의 길이 (재생바 위치부터)", 6.0, f"clip_len_{project['id']}")
-            end_s = min(max(duration, playhead_sec + clip_len_sec), playhead_sec + clip_len_sec)
-            st.caption(f"적용 구간: {format_tc(playhead_sec)} ~ {format_tc(end_s)}")
             objs = st.text_input("오브젝트 태그 (쉼표 구분)")
             envs = st.text_input("환경 태그 (쉼표 구분)")
             notes = st.text_input("메모/캡션")
-            if st.form_submit_button("재생바 위치 기준으로 등록"):
+            if st.form_submit_button("위치 1·2 마킹 기준으로 등록"):
                 assets = project.setdefault("assets", [])
                 obj_list = [x.strip() for x in objs.split(",") if x.strip()]
                 env_list = [x.strip() for x in envs.split(",") if x.strip()]
                 dur_val = float(clip_len_sec) if atype == "storyboard" else 0.0
-                end_val = float(playhead_sec + dur_val) if atype == "storyboard" else 0.0
-                if uploads:
-                    for i, up in enumerate(uploads):
-                        saved = save_uploaded_stream(project["id"], atype, up)
-                        rel = str(saved.relative_to(BASE_DIR)).replace("\\", "/")
-                        thumb = make_thumbnail(saved, f"{project['id']}_{saved.stem}_{uuid.uuid4().hex[:6]}")
+                end_val = float(end_s) if atype == "storyboard" else 0.0
+                if atype == "storyboard" and dur_val <= 0:
+                    st.error("위치 1과 위치 2가 같습니다. 다른 위치로 마킹해 길이를 지정하세요.")
+                else:
+                    if uploads:
+                        for i, up in enumerate(uploads):
+                            saved = save_uploaded_stream(project["id"], atype, up)
+                            rel = str(saved.relative_to(BASE_DIR)).replace("\\", "/")
+                            thumb = make_thumbnail(saved, f"{project['id']}_{saved.stem}_{uuid.uuid4().hex[:6]}")
+                            assets.append({
+                                "id": f"{atype[:3]}-{uuid.uuid4().hex[:6]}",
+                                "type": atype,
+                                "title": f"{title.strip()} #{i+1}" if title.strip() and len(uploads) > 1 else (title.strip() or up.name),
+                                "file_path": rel,
+                                "thumb_path": thumb,
+                                "start_sec": float(start_s),
+                                "duration_sec": dur_val,
+                                "end_sec": end_val,
+                                "order": len(assets) + 1,
+                                "storyboard_group": group.strip(),
+                                "objects": obj_list,
+                                "environments": env_list,
+                                "notes": notes.strip(),
+                            })
+                    else:
                         assets.append({
                             "id": f"{atype[:3]}-{uuid.uuid4().hex[:6]}",
                             "type": atype,
-                            "title": f"{title.strip()} #{i+1}" if title.strip() and len(uploads) > 1 else (title.strip() or up.name),
-                            "file_path": rel,
-                            "thumb_path": thumb,
-                            "start_sec": float(playhead_sec),
+                            "title": title.strip() or f"{format_tc(start_s)} 콘티",
+                            "file_path": "",
+                            "thumb_path": "",
+                            "start_sec": float(start_s),
                             "duration_sec": dur_val,
                             "end_sec": end_val,
                             "order": len(assets) + 1,
@@ -717,25 +763,9 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
                             "environments": env_list,
                             "notes": notes.strip(),
                         })
-                else:
-                    assets.append({
-                        "id": f"{atype[:3]}-{uuid.uuid4().hex[:6]}",
-                        "type": atype,
-                        "title": title.strip() or f"{format_tc(playhead_sec)} 콘티",
-                        "file_path": "",
-                        "thumb_path": "",
-                        "start_sec": float(playhead_sec),
-                        "duration_sec": dur_val,
-                        "end_sec": end_val,
-                        "order": len(assets) + 1,
-                        "storyboard_group": group.strip(),
-                        "objects": obj_list,
-                        "environments": env_list,
-                        "notes": notes.strip(),
-                    })
-                save_data(data)
-                st.success("재생바 위치 기준 콘티가 등록되었습니다.")
-                st.rerun()
+                    save_data(data)
+                    st.success("위치 1·2 마킹 기준 콘티가 등록되었습니다.")
+                    st.rerun()
 
     with t_tl:
         sbs = [a for a in project.get("assets", []) if a.get("type") == "storyboard"]
