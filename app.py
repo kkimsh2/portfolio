@@ -20,6 +20,11 @@ THUMB_DIR = DATA_DIR / "thumbs"
 BACKUP_DIR = DATA_DIR / "backups"
 PORTFOLIO_PATH = DATA_DIR / "portfolio.json"
 
+
+# 3GB 이상 업로드 안내 및 환경 체크용 상수
+MIN_REQUIRED_UPLOAD_MB = 3072
+DEFAULT_CONFIG_UPLOAD_MB = 5120
+
 ASSET_TYPES = ("storyboard", "object", "screenshot", "video")
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi"}
@@ -630,7 +635,8 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
 
 
 def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
-    st.subheader("관리자 모드 — 로컬 경로 지정 / 대용량 업로드 / 콘티 타임라인")
+    st.subheader("관리자 모드 — 로컬 경로 지정 / 대용량 업로드(3GB+) / 콘티 타임라인")
+    st.caption(f"권장 업로드 한도: 최소 {MIN_REQUIRED_UPLOAD_MB}MB(3GB) 이상 · config.toml 기본 {DEFAULT_CONFIG_UPLOAD_MB}MB(5GB)")
     if not st.session_state.get("is_admin", False):
         with st.form("admin_login"):
             pw = st.text_input("관리자 비밀번호 (기본값: admin)", type="password")
