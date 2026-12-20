@@ -294,14 +294,14 @@ def make_thumbnail(src_path: Path, cache_key: str) -> str:
     THUMB_DIR.mkdir(parents=True, exist_ok=True)
     out_path = THUMB_DIR / f"{cache_key}.jpg"
     if out_path.exists():
-        return str(out_path.relative_to(BASE_DIR)).replace("\", "/")
+        return str(out_path.relative_to(BASE_DIR)).replace("\\", "/")
     if src_path.suffix.lower() in IMAGE_EXTS:
         try:
             with Image.open(src_path) as img:
                 rgb = img.convert("RGB")
                 rgb.thumbnail((640, 360))
                 rgb.save(out_path, "JPEG", quality=84)
-            return str(out_path.relative_to(BASE_DIR)).replace("\", "/")
+            return str(out_path.relative_to(BASE_DIR)).replace("\\", "/")
         except Exception:
             return ""
     return ""
@@ -832,7 +832,7 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
             if st.form_submit_button("영상 설정 저장"):
                 if uploaded_vid is not None:
                     saved = save_uploaded_stream(project["id"], "videos", uploaded_vid)
-                    rel = str(saved.relative_to(BASE_DIR)).replace("\", "/")
+                    rel = str(saved.relative_to(BASE_DIR)).replace("\\", "/")
                     if save_as_proxy:
                         proxy_path = rel
                     else:
@@ -864,7 +864,7 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
                 if uploads:
                     for i, up in enumerate(uploads):
                         saved = save_uploaded_stream(project["id"], atype, up)
-                        rel = str(saved.relative_to(BASE_DIR)).replace("\", "/")
+                        rel = str(saved.relative_to(BASE_DIR)).replace("\\", "/")
                         thumb = make_thumbnail(saved, f"{project['id']}_{saved.stem}_{uuid.uuid4().hex[:6]}")
                         assets.append({
                             "id": f"{atype[:3]}-{uuid.uuid4().hex[:6]}",
