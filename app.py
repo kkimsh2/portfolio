@@ -496,7 +496,6 @@ def render_live_sync_video(
             </script>
             """
             components.html(embed_html, height=530)
-            st.caption(f"재생 소스: {src_label} · 영상 재생바를 움직인 뒤 **현재 재생바 위치로 콘티/마킹 동기화**를 누르면 슬라이더·마킹·우측 패널이 해당 초로 맞춰집니다.")
         elif has_local_video:
             st.video(str(play_p), start_time=int(cur_sec))
             st.caption(f"대용량 로컬 영상: `{play_p.name}` ({format_size(play_p)}) · 아래 슬라이더로 재생바 위치를 동기화하세요.")
