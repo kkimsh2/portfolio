@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import streamlit as st
+import streamlit.components.v1 as components
 from PIL import Image
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -20,8 +21,6 @@ THUMB_DIR = DATA_DIR / "thumbs"
 BACKUP_DIR = DATA_DIR / "backups"
 PORTFOLIO_PATH = DATA_DIR / "portfolio.json"
 
-
-# 3GB 이상 업로드 안내 및 환경 체크용 상수
 MIN_REQUIRED_UPLOAD_MB = 3072
 DEFAULT_CONFIG_UPLOAD_MB = 5120
 
@@ -63,9 +62,50 @@ def verify_admin(pw: str) -> bool:
     return hash_pw(pw) == expected
 
 
+def hms_to_sec(hms_str: str, fallback_sec: float = 0.0) -> float:
+    if not hms_str or not str(hms_str).strip():
+        return float(fallback_sec)
+    parts = [p.strip() for p in str(hms_str).strip().split(":")]
+    try:
+        if len(parts) == 3:
+            h, m, s = int(parts[0]), int(parts[1]), float(parts[2])
+            return max(0.0, h * 3600 + m * 60 + s)
+        if len(parts) == 2:
+            m, s = int(parts[0]), float(parts[1])
+            return max(0.0, m * 60 + s)
+        return max(0.0, float(parts[0]))
+    except ValueError:
+        return float(fallback_sec)
+
+
+def sec_to_hms(sec: float) -> str:
+    total = max(0, int(round(float(sec))))
+    h = total // 3600
+    m = (total % 3600) // 60
+    s = total % 60
+    return f"{h:02d}:{m:02d}:{s:02d}"
+
+
+def format_tc(sec: float) -> str:
+    return sec_to_hms(sec)
+
+
+def render_hms_inputs(label: str, initial_sec: float, key_prefix: str) -> float:
+    total = max(0, int(round(float(initial_sec))))
+    init_h = total // 3600
+    init_m = (total % 3600) // 60
+    init_s = total % 60
+    st.markdown(f"**{label}** (`HH:MM:SS`)")
+    c1, c2, c3 = st.columns(3)
+    h = c1.number_input("시간(시)", min_value=0, max_value=99, value=int(init_h), step=1, key=f"{key_prefix}_h")
+    m = c2.number_input("분", min_value=0, max_value=59, value=int(init_m), step=1, key=f"{key_prefix}_m")
+    s = c3.number_input("초", min_value=0, max_value=59, value=int(init_s), step=1, key=f"{key_prefix}_s")
+    return float(h * 3600 + m * 60 + s)
+
+
 def seed_data() -> dict[str, Any]:
     return {
-        "version": 3,
+        "version": 4,
         "creator": {
             "name": "김민우 (Min-woo Kim)",
             "role": "비디오 & 일러스트레이터",
@@ -74,7 +114,7 @@ def seed_data() -> dict[str, Any]:
         "projects": [
             {
                 "id": "city-journey",
-                "title": "프로젝트: \'도시의 여정\' (City Journey) — 16:9 시네마틱 애니메이션",
+                "title": "프로젝트: '도시의 여정' (City Journey) — 16:9 시네마틱 애니메이션",
                 "credits": "감독 & 원화: 김민우 | 16:9 4K 애니메이션 & 스토리보드 아카이브",
                 "tags": ["2D/3D 애니메이션", "스토리보드", "배경 원화"],
                 "year": 2026,
@@ -82,13 +122,14 @@ def seed_data() -> dict[str, Any]:
                 "video": {
                     "master_path": "",
                     "proxy_path": "",
+                    "stream_url": "",
                     "duration_sec": 85.0,
                 },
                 "assets": [
                     {
                         "id": "sb-01",
                         "type": "storyboard",
-                        "title": "00:01 — 오프닝 (Opening)",
+                        "title": "00:00:01 — 오프닝 (Opening)",
                         "file_path": "",
                         "thumb_path": "",
                         "start_sec": 0.0,
@@ -102,7 +143,7 @@ def seed_data() -> dict[str, Any]:
                     {
                         "id": "sb-02",
                         "type": "storyboard",
-                        "title": "00:06 — 골목길 입구",
+                        "title": "00:00:06 — 골목길 입구",
                         "file_path": "",
                         "thumb_path": "",
                         "start_sec": 6.0,
@@ -116,7 +157,7 @@ def seed_data() -> dict[str, Any]:
                     {
                         "id": "sb-03",
                         "type": "storyboard",
-                        "title": "00:14 — 비 내리는 밤",
+                        "title": "00:00:14 — 비 내리는 밤",
                         "file_path": "",
                         "thumb_path": "",
                         "start_sec": 14.0,
@@ -130,7 +171,7 @@ def seed_data() -> dict[str, Any]:
                     {
                         "id": "sb-04",
                         "type": "storyboard",
-                        "title": "00:22 — 빌딩 숲 조망",
+                        "title": "00:00:22 — 빌딩 숲 조망",
                         "file_path": "",
                         "thumb_path": "",
                         "start_sec": 22.0,
@@ -144,7 +185,7 @@ def seed_data() -> dict[str, Any]:
                     {
                         "id": "sb-05",
                         "type": "storyboard",
-                        "title": "00:31 — 캐릭터 클로즈업",
+                        "title": "00:00:31 — 캐릭터 클로즈업",
                         "file_path": "",
                         "thumb_path": "",
                         "start_sec": 31.0,
@@ -158,7 +199,7 @@ def seed_data() -> dict[str, Any]:
                     {
                         "id": "obj-01",
                         "type": "object",
-                        "title": "주인공 \'진\' 캐릭터 시트",
+                        "title": "주인공 '진' 캐릭터 시트",
                         "file_path": "",
                         "thumb_path": "",
                         "start_sec": 0.0,
@@ -253,14 +294,14 @@ def make_thumbnail(src_path: Path, cache_key: str) -> str:
     THUMB_DIR.mkdir(parents=True, exist_ok=True)
     out_path = THUMB_DIR / f"{cache_key}.jpg"
     if out_path.exists():
-        return str(out_path.relative_to(BASE_DIR)).replace("\\", "/")
+        return str(out_path.relative_to(BASE_DIR)).replace("\", "/")
     if src_path.suffix.lower() in IMAGE_EXTS:
         try:
             with Image.open(src_path) as img:
                 rgb = img.convert("RGB")
                 rgb.thumbnail((640, 360))
                 rgb.save(out_path, "JPEG", quality=84)
-            return str(out_path.relative_to(BASE_DIR)).replace("\\", "/")
+            return str(out_path.relative_to(BASE_DIR)).replace("\", "/")
         except Exception:
             return ""
     return ""
@@ -273,7 +314,6 @@ def save_uploaded_stream(project_id: str, subdir: str, uploaded: Any, chunk_size
     out = target_dir / fname
     if out.exists():
         out = target_dir / f"{out.stem}_{uuid.uuid4().hex[:6]}{out.suffix}"
-    # Chunked streaming write so large video uploads (e.g., 3GB+) avoid single-buffer spikes
     with open(out, "wb") as fp:
         while True:
             chunk = uploaded.read(chunk_size)
@@ -351,6 +391,31 @@ def inject_theme_css() -> None:
             color: #9ca3af;
             font-size: 0.78rem;
           }
+          .sync-panel {
+            background: #141820;
+            border: 1px solid #2b3240;
+            border-radius: 10px;
+            padding: 14px;
+            height: 100%;
+          }
+          .sync-badge {
+            display: inline-block;
+            background: #ef4444;
+            color: #ffffff;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+          }
+          /* Uniform 16:9 image sizing for storyboard strip & gallery cards */
+          .fixed-16x9 img {
+            width: 100% !important;
+            aspect-ratio: 16 / 9 !important;
+            object-fit: cover !important;
+            border-radius: 6px;
+            display: block;
+          }
           .placeholder-16x9 {
             aspect-ratio: 16 / 9;
             width: 100%;
@@ -361,7 +426,9 @@ def inject_theme_css() -> None:
             align-items: center;
             justify-content: center;
             color: #9ca3af;
-            font-size: 0.85rem;
+            font-size: 0.82rem;
+            text-align: center;
+            padding: 8px;
           }
           .creator-card {
             display: flex;
@@ -387,55 +454,6 @@ def inject_theme_css() -> None:
         """,
         unsafe_allow_html=True,
     )
-
-
-
-def hms_to_sec(hms_str: str, fallback_sec: float = 0.0) -> float:
-    """Convert HH:MM:SS or MM:SS string to seconds."""
-    if not hms_str or not str(hms_str).strip():
-        return float(fallback_sec)
-    parts = [p.strip() for p in str(hms_str).strip().split(":")]
-    try:
-        if len(parts) == 3:
-            h, m, s = int(parts[0]), int(parts[1]), float(parts[2])
-            return max(0.0, h * 3600 + m * 60 + s)
-        if len(parts) == 2:
-            m, s = int(parts[0]), float(parts[1])
-            return max(0.0, m * 60 + s)
-        return max(0.0, float(parts[0]))
-    except ValueError:
-        return float(fallback_sec)
-
-
-def sec_to_hms(sec: float) -> str:
-    """Convert seconds to HH:MM:SS string."""
-    total = max(0, int(round(float(sec))))
-    h = total // 3600
-    m = (total % 3600) // 60
-    s = total % 60
-    return f"{h:02d}:{m:02d}:{s:02d}"
-
-
-def render_hms_inputs(
-    label: str,
-    initial_sec: float,
-    key_prefix: str,
-) -> float:
-    """Render 3-column HH : MM : SS inputs and return total seconds."""
-    total = max(0, int(round(float(initial_sec))))
-    init_h = total // 3600
-    init_m = (total % 3600) // 60
-    init_s = total % 60
-
-    st.markdown(f"**{label}** (`HH:MM:SS`)")
-    c1, c2, c3 = st.columns(3)
-    h = c1.number_input("시간(시)", min_value=0, max_value=99, value=int(init_h), step=1, key=f"{key_prefix}_h")
-    m = c2.number_input("분", min_value=0, max_value=59, value=int(init_m), step=1, key=f"{key_prefix}_m")
-    s = c3.number_input("초", min_value=0, max_value=59, value=int(init_s), step=1, key=f"{key_prefix}_s")
-    return float(h * 3600 + m * 60 + s)
-
-def format_tc(sec: float) -> str:
-    return sec_to_hms(sec)
 
 
 def collect_facets(project: dict[str, Any]) -> dict[str, list[str]]:
@@ -467,7 +485,7 @@ def validate_timeline(assets: list[dict[str, Any]]) -> list[str]:
         s, e = float(sb.get("start_sec", 0)), float(sb.get("end_sec", 0))
         title = sb.get("title") or sb.get("id")
         if s >= e:
-            warnings.append(f"[{title}] 시작({s}s)이 종료({e}s)보다 크거나 같습니다.")
+            warnings.append(f"[{title}] 시작({sec_to_hms(s)})이 종료({sec_to_hms(e)})보다 크거나 같습니다.")
         if i > 0:
             prev = sbs[i - 1]
             pe = float(prev.get("end_sec", 0))
@@ -478,16 +496,125 @@ def validate_timeline(assets: list[dict[str, Any]]) -> list[str]:
     return warnings
 
 
-def render_media_box(item: dict[str, Any], active: bool = False) -> None:
+def render_uniform_image(item: dict[str, Any], active: bool = False) -> None:
     thumb = resolve_local_path(item.get("thumb_path", "")) or resolve_local_path(item.get("file_path", ""))
+    st.markdown("<div class='fixed-16x9'>", unsafe_allow_html=True)
     if thumb and thumb.suffix.lower() in IMAGE_EXTS:
         st.image(str(thumb), use_container_width=True)
     else:
         badge = "ACTIVE FRAME" if active else (item.get("type") or "MEDIA").upper()
         st.markdown(
-            f"<div class=\x27placeholder-16x9\x27>{badge} · {item.get('title', '미등록')}</div>",
+            f"<div class='placeholder-16x9'>{badge}<br/>{item.get('title', '미등록')}</div>",
             unsafe_allow_html=True,
         )
+    st.markdown("</div>", unsafe_allow_html=True)
+
+
+def render_live_sync_video(
+    project: dict[str, Any],
+    play_p: Path | None,
+    stream_url: str,
+    storyboards: list[dict[str, Any]],
+    cur_sec: float,
+    state_key: str,
+) -> float:
+    """
+    Renders a left/right split:
+      - Left: HTML5 video player (with timeupdate polling via components.html when local/URL available)
+      - Right: Synchronized storyboard panel updated to current video time
+    """
+    left_col, right_col = st.columns([1.45, 1.0], gap="large")
+
+    sb_payload = [
+        {
+            "id": sb.get("id", ""),
+            "title": sb.get("title", ""),
+            "start_sec": float(sb.get("start_sec", 0.0)),
+            "end_sec": float(sb.get("end_sec", 0.0)),
+            "group": sb.get("storyboard_group", ""),
+            "notes": sb.get("notes", ""),
+        }
+        for sb in storyboards
+    ]
+
+    with left_col:
+        if play_p and play_p.suffix.lower() in VIDEO_EXTS:
+            # Streamlit st.video provides reliable local streaming even for 3GB+ files
+            st.video(str(play_p), start_time=int(cur_sec))
+            st.caption(f"로컬 재생 소스: `{play_p.name}` ({format_size(play_p)})")
+        elif stream_url:
+            embed_html = f"""
+            <div style="width:100%;background:#090b0f;border-radius:10px;overflow:hidden;border:1px solid #262c38;">
+              <video id="syncVid" src="{stream_url}" controls preload="metadata"
+                     style="width:100%;aspect-ratio:16/9;display:block;background:#000;"></video>
+            </div>
+            <script>
+              const vid = document.getElementById("syncVid");
+              const cuts = {json.dumps(sb_payload, ensure_ascii=False)};
+              const box = document.createElement("div");
+              box.style.cssText = "margin-top:8px;padding:8px 12px;background:#141820;border:1px solid #2b3240;border-radius:8px;color:#e5e7eb;font-size:13px;";
+              document.body.appendChild(box);
+              function fmt(sec) {{
+                const s = Math.max(0, Math.floor(sec));
+                const h = String(Math.floor(s / 3600)).padStart(2, "0");
+                const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+                const r = String(s % 60).padStart(2, "0");
+                return `${{h}}:${{m}}:${{r}}`;
+              }}
+              function updateCut() {{
+                const t = vid.currentTime || 0;
+                const hit = cuts.find(c => t >= c.start_sec && t < c.end_sec) || null;
+                box.innerHTML = hit
+                  ? `<b>실시간 싱크 (${{fmt(t)}})</b>: ${{hit.title}} <span style="color:#9ca3af;">(${{fmt(hit.start_sec)}} ~ ${{fmt(hit.end_sec)}})</span>`
+                  : `<b>실시간 싱크 (${{fmt(t)}})</b>: 연결된 콘티 없음`;
+              }}
+              if (vid) {{
+                vid.addEventListener("loadedmetadata", () => {{
+                  if ({cur_sec} > 0 && Math.abs(vid.currentTime - {cur_sec}) > 0.7) {{
+                    vid.currentTime = {cur_sec};
+                  }}
+                  updateCut();
+                }});
+                vid.addEventListener("timeupdate", updateCut);
+              }}
+            </script>
+            """
+            components.html(embed_html, height=495)
+        else:
+            st.markdown(
+                "<div class='placeholder-16x9' style='min-height:320px;'>"
+                "16:9 영상 미등록 · 관리자 모드에서 로컬 경로 지정 또는 스트리밍 URL/업로드 가능</div>",
+                unsafe_allow_html=True,
+            )
+
+    active_sb = None
+    for sb in storyboards:
+        if float(sb.get("start_sec", 0)) <= cur_sec < float(sb.get("end_sec", 0)):
+            active_sb = sb
+            break
+    if active_sb is None and storyboards and cur_sec >= float(storyboards[-1].get("end_sec", 0)):
+        active_sb = storyboards[-1]
+
+    with right_col:
+        st.markdown("<div class='sync-panel'>", unsafe_allow_html=True)
+        st.markdown("<span class='sync-badge'>SYNCED STORYBOARD</span>", unsafe_allow_html=True)
+        if active_sb:
+            render_uniform_image(active_sb, active=True)
+            st.markdown(f"### {active_sb.get('title', '제목 없음')}")
+            s_tc = format_tc(float(active_sb.get("start_sec", 0)))
+            e_tc = format_tc(float(active_sb.get("end_sec", 0)))
+            st.caption(f"구간: {s_tc} ~ {e_tc} · 그룹: {active_sb.get('storyboard_group') or '-'}")
+            if active_sb.get("notes"):
+                st.write(active_sb["notes"])
+            objs = active_sb.get("objects") or []
+            envs = active_sb.get("environments") or []
+            if objs or envs:
+                st.caption(f"오브젝트: {', '.join(objs) or '-'} | 환경: {', '.join(envs) or '-'}")
+        else:
+            st.markdown("<div class='placeholder-16x9'>현재 시점에 매칭되는 콘티가 없습니다.</div>", unsafe_allow_html=True)
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    return cur_sec
 
 
 def render_portfolio_view(data: dict[str, Any]) -> None:
@@ -540,14 +667,13 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
         render_admin_panel(data, project)
         return
 
-    # Header matching screenshot
-    st.markdown(f"<div class=\x27proj-title\x27>{project.get('title', '')}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='proj-title'>{project.get('title', '')}</div>", unsafe_allow_html=True)
     if project.get("credits"):
-        st.markdown(f"<div class=\x27proj-credits\x27>{project['credits']}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='proj-credits'>{project['credits']}</div>", unsafe_allow_html=True)
     tags = project.get("tags") or []
     if tags:
-        chips = "".join([f"<span class=\x27chip\x27>{t}</span>" for t in tags])
-        st.markdown(f"<div class=\x27chip-row\x27>{chips}</div>", unsafe_allow_html=True)
+        chips = "".join([f"<span class='chip'>{t}</span>" for t in tags])
+        st.markdown(f"<div class='chip-row'>{chips}</div>", unsafe_allow_html=True)
 
     assets = project.get("assets", [])
     storyboards = sorted(
@@ -565,6 +691,7 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
     vid = project.get("video") or {}
     master_p = resolve_local_path(vid.get("master_path", ""))
     proxy_p = resolve_local_path(vid.get("proxy_path", ""))
+    stream_url = (vid.get("stream_url") or "").strip()
     play_p = proxy_p or master_p
     duration = float(vid.get("duration_sec") or 85.0)
 
@@ -572,22 +699,18 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
     st.session_state.setdefault(state_key, 0.0)
     cur_sec = float(st.session_state[state_key])
 
-    # Main 16:9 video player
-    if play_p and play_p.suffix.lower() in VIDEO_EXTS:
-        st.video(str(play_p), start_time=int(cur_sec))
-        st.caption(
-            f"재생 소스: `{'proxy' if proxy_p else 'master'}` ({format_size(play_p)}) "
-            f"| 원본 용량: {format_size(master_p)}"
-        )
-    else:
-        st.markdown(
-            "<div class=\x27placeholder-16x9\x27 style=\x27max-height:420px;\x27>"
-            "16:9 영상 미등록 · 관리자 모드에서 로컬 경로 지정 또는 대용량 업로드 가능</div>",
-            unsafe_allow_html=True,
-        )
+    # Left: Video / Right: Synchronized Storyboard
+    cur_sec = render_live_sync_video(
+        project=project,
+        play_p=play_p,
+        stream_url=stream_url,
+        storyboards=filtered_sbs,
+        cur_sec=cur_sec,
+        state_key=state_key,
+    )
 
     # Sync scrubber & step controls
-    c1, c2, c3, c4 = st.columns([1.2, 1.2, 6.2, 1.6])
+    c1, c2, c3, c4 = st.columns([1.2, 1.2, 6.2, 1.8])
     with c1:
         if st.button("◀ 이전 컷", use_container_width=True):
             prevs = [s for s in filtered_sbs if float(s.get("start_sec", 0)) < cur_sec - 0.5]
@@ -612,10 +735,14 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
             st.session_state[state_key] = float(scrub)
             cur_sec = float(scrub)
     with c4:
-        st.markdown(f"<div style=\x27text-align:right;font-family:monospace;padding-top:6px;\x27>{format_tc(cur_sec)} / {format_tc(duration)}</div>", unsafe_allow_html=True)
+        st.markdown(
+            f"<div style='text-align:right;font-family:monospace;padding-top:6px;'>"
+            f"{format_tc(cur_sec)} / {format_tc(duration)}</div>",
+            unsafe_allow_html=True,
+        )
 
-    # Synchronized Storyboard Strip
-    st.markdown("<div class=\x27strip-header\x27>스토리보드 동기화 스트립 (Synchronized Storyboard Strip)</div>", unsafe_allow_html=True)
+    # Uniform-sized Storyboard strip under video
+    st.markdown("<div class='strip-header'>스토리보드 동기화 스트립 (Synchronized Storyboard Strip)</div>", unsafe_allow_html=True)
     active_sb = None
     for sb in filtered_sbs:
         if float(sb.get("start_sec", 0)) <= cur_sec < float(sb.get("end_sec", 0)):
@@ -630,51 +757,37 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
             is_act = active_sb is not None and sb.get("id") == active_sb.get("id")
             with strip_cols[idx % len(strip_cols)]:
                 cls = "card-box card-active" if is_act else "card-box"
-                st.markdown(f"<div class=\x27{cls}\x27>", unsafe_allow_html=True)
-                render_media_box(sb, active=is_act)
-                st.markdown(f"<div class=\x27card-sub\x27>{sb.get('title', '')}</div>", unsafe_allow_html=True)
+                st.markdown(f"<div class='{cls}'>", unsafe_allow_html=True)
+                render_uniform_image(sb, active=is_act)
+                st.markdown(f"<div class='card-sub'>{sb.get('title', '')}</div>", unsafe_allow_html=True)
                 st.markdown("</div>", unsafe_allow_html=True)
-                if st.button(
-                    "▶ 싱크 이동" if is_act else f"{format_tc(float(sb.get('start_sec', 0)))} 이동",
-                    key=f"strip_{project['id']}_{sb.get('id')}_{idx}",
-                    use_container_width=True,
-                ):
+                btn_lbl = "▶ 싱크 중" if is_act else f"{format_tc(float(sb.get('start_sec', 0)))} 이동"
+                if st.button(btn_lbl, key=f"strip_{project['id']}_{sb.get('id')}_{idx}", use_container_width=True):
                     st.session_state[state_key] = float(sb.get("start_sec", 0))
                     st.rerun()
     else:
         st.caption("선택된 스토리보드 그룹에 해당하는 컷이 없습니다.")
 
-    # Tabs matching screenshot
-    tabs = st.tabs([
-        "스토리보드 (Storyboards)",
-        "오브젝트 (Objects)",
-        "스크린샷 (Screenshots)",
-        "비디오 (Video)",
-    ])
-    tab_types = ["storyboard", "object", "screenshot", "video"]
-
-    for tab, t_type in zip(tabs, tab_types):
+    # Only Objects & Screenshots tabs (per user request)
+    tabs = st.tabs(["오브젝트 (Objects)", "스크린샷 (Screenshots)"])
+    for tab, t_type in zip(tabs, ["object", "screenshot"]):
         with tab:
             items = [a for a in assets if a.get("type") == t_type]
             if selected_objs:
                 items = [a for a in items if set(a.get("objects") or []) & set(selected_objs)]
             if selected_envs:
                 items = [a for a in items if set(a.get("environments") or []) & set(selected_envs)]
-            if t_type == "storyboard" and selected_groups:
-                items = [a for a in items if (a.get("storyboard_group") or "") in selected_groups or not (a.get("storyboard_group") or "").strip()]
-
             if not items:
                 st.caption("해당 필터 조건에 맞는 항목이 없습니다.")
                 continue
-
             grid_cols = st.columns(4)
             for idx, item in enumerate(items):
                 with grid_cols[idx % 4]:
-                    st.markdown("<div class=\x27card-box\x27>", unsafe_allow_html=True)
-                    render_media_box(item)
-                    st.markdown(f"<div class=\x27card-title\x27>{item.get('title', '')}</div>", unsafe_allow_html=True)
+                    st.markdown("<div class='card-box'>", unsafe_allow_html=True)
+                    render_uniform_image(item)
+                    st.markdown(f"<div class='card-title'>{item.get('title', '')}</div>", unsafe_allow_html=True)
                     if item.get("notes"):
-                        st.markdown(f"<div class=\x27card-sub\x27>{item['notes']}</div>", unsafe_allow_html=True)
+                        st.markdown(f"<div class='card-sub'>{item['notes']}</div>", unsafe_allow_html=True)
                     st.markdown("</div>", unsafe_allow_html=True)
 
 
@@ -697,7 +810,7 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
         st.rerun()
 
     t_vid, t_asset, t_tl, t_proj = st.tabs([
-        "영상 등록 (경로 지정 / 무제한 업로드)",
+        "영상 등록 (경로 지정 / 스트리밍 URL / 업로드)",
         "콘티·오브젝트·스크린샷 추가",
         "영상-콘티 타임라인 편집",
         "새 프로젝트 생성",
@@ -706,11 +819,12 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
     with t_vid:
         vid = project.setdefault("video", {})
         with st.form("video_config_form"):
-            master_path = st.text_input("원본 영상 로컬 경로 (예: D:\Movies\master_3gb.mp4)", value=vid.get("master_path", ""))
-            proxy_path = st.text_input("웹 재생용 경량 프록시 경로 (선택)", value=vid.get("proxy_path", ""))
+            master_path = st.text_input("원본 영상 로컬 경로", value=vid.get("master_path", ""))
+            proxy_path = st.text_input("웹 재생용 경량 프록시 로컬 경로 (선택)", value=vid.get("proxy_path", ""))
+            stream_url = st.text_input("실시간 타임코드 싱크용 스트리밍 URL (선택, 예: https://.../video.mp4)", value=vid.get("stream_url", ""))
             duration_sec = render_hms_inputs("영상 길이", float(vid.get("duration_sec", 85.0)), f"vid_dur_{project['id']}")
             uploaded_vid = st.file_uploader(
-                "또는 영상 파일 직접 업로드 (용량 제한 없음 — 스트리밍 저장)",
+                "또는 영상 파일 직접 업로드 (스트리밍 저장)",
                 type=["mp4", "mov", "m4v", "webm", "mkv"],
                 accept_multiple_files=False,
             )
@@ -718,13 +832,14 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
             if st.form_submit_button("영상 설정 저장"):
                 if uploaded_vid is not None:
                     saved = save_uploaded_stream(project["id"], "videos", uploaded_vid)
-                    rel = str(saved.relative_to(BASE_DIR)).replace("\\", "/")
+                    rel = str(saved.relative_to(BASE_DIR)).replace("\", "/")
                     if save_as_proxy:
                         proxy_path = rel
                     else:
                         master_path = rel
                 vid["master_path"] = master_path.strip()
                 vid["proxy_path"] = proxy_path.strip()
+                vid["stream_url"] = stream_url.strip()
                 vid["duration_sec"] = float(duration_sec)
                 save_data(data)
                 st.success("영상 정보가 저장되었습니다.")
@@ -736,9 +851,9 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
             title = st.text_input("제목")
             local_img = st.text_input("기존 로컬 이미지 경로 (선택)")
             uploads = st.file_uploader("이미지/콘티 업로드", type=["png", "jpg", "jpeg", "webp"], accept_multiple_files=True)
-            group = st.text_input("콘티 그룹 (예: 메인 시퀀스 (Main Sequence))")
-            start_s = st.number_input("시작(초)", 0.0, 36000.0, 0.0, step=0.5)
-            end_s = st.number_input("종료(초)", 0.0, 36000.0, 10.0, step=0.5)
+            group = st.text_input("콘티 그룹")
+            start_s = hms_to_sec(st.text_input("시작 (HH:MM:SS)", value="00:00:00"), 0.0)
+            end_s = hms_to_sec(st.text_input("종료 (HH:MM:SS)", value="00:00:10"), 10.0)
             objs = st.text_input("오브젝트 태그 (쉼표 구분)")
             envs = st.text_input("환경 태그 (쉼표 구분)")
             notes = st.text_input("메모/캡션")
@@ -749,7 +864,7 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
                 if uploads:
                     for i, up in enumerate(uploads):
                         saved = save_uploaded_stream(project["id"], atype, up)
-                        rel = str(saved.relative_to(BASE_DIR)).replace("\\", "/")
+                        rel = str(saved.relative_to(BASE_DIR)).replace("\", "/")
                         thumb = make_thumbnail(saved, f"{project['id']}_{saved.stem}_{uuid.uuid4().hex[:6]}")
                         assets.append({
                             "id": f"{atype[:3]}-{uuid.uuid4().hex[:6]}",
@@ -795,8 +910,14 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
                 for sb in sbs:
                     st.markdown(f"**{sb.get('title')}**")
                     c1, c2, c3, c4 = st.columns([2, 2, 1, 3])
-                    sb["start_sec"] = hms_to_sec(c1.text_input("시작 (HH:MM:SS)", value=sec_to_hms(float(sb.get("start_sec", 0.0))), key=f"tl_s_{sb['id']}"), float(sb.get("start_sec", 0.0)))
-                    sb["end_sec"] = hms_to_sec(c2.text_input("종료 (HH:MM:SS)", value=sec_to_hms(float(sb.get("end_sec", 0.0))), key=f"tl_e_{sb['id']}"), float(sb.get("end_sec", 0.0)))
+                    sb["start_sec"] = hms_to_sec(
+                        c1.text_input("시작 (HH:MM:SS)", value=sec_to_hms(float(sb.get("start_sec", 0.0))), key=f"tl_s_{sb['id']}"),
+                        float(sb.get("start_sec", 0.0)),
+                    )
+                    sb["end_sec"] = hms_to_sec(
+                        c2.text_input("종료 (HH:MM:SS)", value=sec_to_hms(float(sb.get("end_sec", 0.0))), key=f"tl_e_{sb['id']}"),
+                        float(sb.get("end_sec", 0.0)),
+                    )
                     sb["order"] = c3.number_input("순서", 1, 9999, int(sb.get("order", 1)), step=1, key=f"tl_o_{sb['id']}")
                     sb["storyboard_group"] = c4.text_input("그룹", str(sb.get("storyboard_group", "")), key=f"tl_g_{sb['id']}")
                 if st.form_submit_button("타임라인 저장"):
@@ -822,7 +943,7 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
                         "tags": [t.strip() for t in p_tags.split(",") if t.strip()],
                         "year": int(p_year),
                         "summary": "",
-                        "video": {"master_path": "", "proxy_path": "", "duration_sec": 60.0},
+                        "video": {"master_path": "", "proxy_path": "", "stream_url": "", "duration_sec": 60.0},
                         "assets": [],
                     })
                     save_data(data)
