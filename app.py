@@ -389,9 +389,53 @@ def inject_theme_css() -> None:
     )
 
 
+
+def hms_to_sec(hms_str: str, fallback_sec: float = 0.0) -> float:
+    """Convert HH:MM:SS or MM:SS string to seconds."""
+    if not hms_str or not str(hms_str).strip():
+        return float(fallback_sec)
+    parts = [p.strip() for p in str(hms_str).strip().split(":")]
+    try:
+        if len(parts) == 3:
+            h, m, s = int(parts[0]), int(parts[1]), float(parts[2])
+            return max(0.0, h * 3600 + m * 60 + s)
+        if len(parts) == 2:
+            m, s = int(parts[0]), float(parts[1])
+            return max(0.0, m * 60 + s)
+        return max(0.0, float(parts[0]))
+    except ValueError:
+        return float(fallback_sec)
+
+
+def sec_to_hms(sec: float) -> str:
+    """Convert seconds to HH:MM:SS string."""
+    total = max(0, int(round(float(sec))))
+    h = total // 3600
+    m = (total % 3600) // 60
+    s = total % 60
+    return f"{h:02d}:{m:02d}:{s:02d}"
+
+
+def render_hms_inputs(
+    label: str,
+    initial_sec: float,
+    key_prefix: str,
+) -> float:
+    """Render 3-column HH : MM : SS inputs and return total seconds."""
+    total = max(0, int(round(float(initial_sec))))
+    init_h = total // 3600
+    init_m = (total % 3600) // 60
+    init_s = total % 60
+
+    st.markdown(f"**{label}** (`HH:MM:SS`)")
+    c1, c2, c3 = st.columns(3)
+    h = c1.number_input("시간(시)", min_value=0, max_value=99, value=int(init_h), step=1, key=f"{key_prefix}_h")
+    m = c2.number_input("분", min_value=0, max_value=59, value=int(init_m), step=1, key=f"{key_prefix}_m")
+    s = c3.number_input("초", min_value=0, max_value=59, value=int(init_s), step=1, key=f"{key_prefix}_s")
+    return float(h * 3600 + m * 60 + s)
+
 def format_tc(sec: float) -> str:
-    s = max(0, int(sec))
-    return f"{s // 60:02d}:{s % 60:02d}"
+    return sec_to_hms(sec)
 
 
 def collect_facets(project: dict[str, Any]) -> dict[str, list[str]]:
@@ -664,7 +708,7 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
         with st.form("video_config_form"):
             master_path = st.text_input("원본 영상 로컬 경로 (예: D:\Movies\master_3gb.mp4)", value=vid.get("master_path", ""))
             proxy_path = st.text_input("웹 재생용 경량 프록시 경로 (선택)", value=vid.get("proxy_path", ""))
-            duration_sec = st.number_input("영상 길이(초)", 1.0, 36000.0, float(vid.get("duration_sec", 85.0)))
+            duration_sec = render_hms_inputs("영상 길이", float(vid.get("duration_sec", 85.0)), f"vid_dur_{project['id']}")
             uploaded_vid = st.file_uploader(
                 "또는 영상 파일 직접 업로드 (용량 제한 없음 — 스트리밍 저장)",
                 type=["mp4", "mov", "m4v", "webm", "mkv"],
@@ -751,8 +795,8 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
                 for sb in sbs:
                     st.markdown(f"**{sb.get('title')}**")
                     c1, c2, c3, c4 = st.columns([2, 2, 1, 3])
-                    sb["start_sec"] = c1.number_input("시작(s)", 0.0, 36000.0, float(sb.get("start_sec", 0.0)), step=0.5, key=f"tl_s_{sb['id']}")
-                    sb["end_sec"] = c2.number_input("종료(s)", 0.0, 36000.0, float(sb.get("end_sec", 0.0)), step=0.5, key=f"tl_e_{sb['id']}")
+                    sb["start_sec"] = hms_to_sec(c1.text_input("시작 (HH:MM:SS)", value=sec_to_hms(float(sb.get("start_sec", 0.0))), key=f"tl_s_{sb['id']}"), float(sb.get("start_sec", 0.0)))
+                    sb["end_sec"] = hms_to_sec(c2.text_input("종료 (HH:MM:SS)", value=sec_to_hms(float(sb.get("end_sec", 0.0))), key=f"tl_e_{sb['id']}"), float(sb.get("end_sec", 0.0)))
                     sb["order"] = c3.number_input("순서", 1, 9999, int(sb.get("order", 1)), step=1, key=f"tl_o_{sb['id']}")
                     sb["storyboard_group"] = c4.text_input("그룹", str(sb.get("storyboard_group", "")), key=f"tl_g_{sb['id']}")
                 if st.form_submit_button("타임라인 저장"):
