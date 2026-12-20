@@ -355,12 +355,32 @@ def render_uniform_image(item: dict[str, Any], active: bool = False) -> None:
     st.markdown("</div>", unsafe_allow_html=True)
 
 
+def _read_query_time_sec() -> float | None:
+    try:
+        qp = st.query_params
+        raw = qp.get("t")
+        if raw is None:
+            return None
+        val = float(raw)
+        return val if val >= 0 else None
+    except Exception:
+        return None
+
+
+def _write_query_time_sec(sec: float) -> None:
+    try:
+        st.query_params["t"] = f"{max(0.0, float(sec)):.2f}"
+    except Exception:
+        pass
+
+
 def render_live_sync_video(
     play_p: Path | None,
     stream_url: str,
     storyboards: list[dict[str, Any]],
     cur_sec: float,
-) -> None:
+    project_id: str,
+) -> float:
     left_col, right_col = st.columns([1.45, 1.0], gap="large")
     sb_payload = []
     for sb in storyboards:
@@ -375,48 +395,111 @@ def render_live_sync_video(
             "notes": sb.get("notes", ""),
         })
 
+    synced_sec = float(cur_sec)
+
     with left_col:
-        if play_p and play_p.suffix.lower() in VIDEO_EXTS:
-            st.video(str(play_p), start_time=int(cur_sec))
-            st.caption(f"재생 소스: `{play_p.name}` ({format_size(play_p)})")
-        elif stream_url:
+        has_local_video = bool(play_p and play_p.suffix.lower() in VIDEO_EXTS)
+        local_size_mb = (play_p.stat().st_size / (1024 * 1024)) if has_local_video else 0.0
+
+        # For smaller local videos (< 350MB) or stream_url, render JS-synced HTML5 <video> with live timeupdate & query-param sync
+        if stream_url or (has_local_video and local_size_mb <= 350):
+            import base64
+            if has_local_video:
+                mime = "video/mp4"
+                ext = play_p.suffix.lower()
+                if ext == ".mov":
+                    mime = "video/quicktime"
+                elif ext == ".webm":
+                    mime = "video/webm"
+                raw_b64 = base64.b64encode(play_p.read_bytes()).decode("ascii")
+                video_src = f"data:{mime};base64,{raw_b64}"
+                src_label = f"`{play_p.name}` ({format_size(play_p)})"
+            else:
+                video_src = stream_url
+                src_label = f"`{stream_url}`"
+
             embed_html = f"""
             <div style="width:100%;background:#090b0f;border-radius:10px;overflow:hidden;border:1px solid #262c38;">
-              <video id="syncVid" src="{stream_url}" controls preload="metadata"
+              <video id="syncVid_{project_id}" src="{video_src}" controls preload="metadata"
                      style="width:100%;aspect-ratio:16/9;display:block;background:#000;"></video>
             </div>
+            <div id="syncBar_{project_id}" style="margin-top:8px;padding:10px 12px;background:#141820;border:1px solid #2b3240;border-radius:8px;color:#e5e7eb;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span id="syncInfo_{project_id}">재생바 동기화 대기 중...</span>
+              <button id="syncCommit_{project_id}" type="button"
+                      style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;">
+                현재 재생바 위치로 콘티/마킹 동기화
+              </button>
+            </div>
             <script>
-              const vid = document.getElementById("syncVid");
-              const cuts = {json.dumps(sb_payload, ensure_ascii=False)};
-              const box = document.createElement("div");
-              box.style.cssText = "margin-top:8px;padding:8px 12px;background:#141820;border:1px solid #2b3240;border-radius:8px;color:#e5e7eb;font-size:13px;";
-              document.body.appendChild(box);
-              function fmt(sec) {{
-                const s = Math.max(0, Math.floor(sec));
-                const h = String(Math.floor(s / 3600)).padStart(2, "0");
-                const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
-                const r = String(s % 60).padStart(2, "0");
-                return `${{h}}:${{m}}:${{r}}`;
-              }}
-              function updateCut() {{
-                const t = vid.currentTime || 0;
-                const hit = cuts.find(c => t >= c.start_sec && t < c.end_sec) || null;
-                box.innerHTML = hit
-                  ? `<b>실시간 싱크 (${{fmt(t)}})</b>: ${{hit.title}} <span style="color:#9ca3af;">(길이 ${{fmt(hit.duration_sec)}})</span>`
-                  : `<b>실시간 싱크 (${{fmt(t)}})</b>: 연결된 콘티 없음`;
-              }}
-              if (vid) {{
-                vid.addEventListener("loadedmetadata", () => {{
-                  if ({cur_sec} > 0 && Math.abs(vid.currentTime - {cur_sec}) > 0.7) {{
-                    vid.currentTime = {cur_sec};
+              (function() {{
+                const vid = document.getElementById("syncVid_{project_id}");
+                const info = document.getElementById("syncInfo_{project_id}");
+                const btn = document.getElementById("syncCommit_{project_id}");
+                const cuts = {json.dumps(sb_payload, ensure_ascii=False)};
+                let targetSec = {float(cur_sec)};
+                let lastPush = 0;
+
+                function fmt(sec) {{
+                  const s = Math.max(0, Math.floor(sec));
+                  const h = String(Math.floor(s / 3600)).padStart(2, "0");
+                  const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+                  const r = String(s % 60).padStart(2, "0");
+                  return `${{h}}:${{m}}:${{r}}`;
+                }}
+
+                function renderSync() {{
+                  if (!vid) return;
+                  const t = vid.currentTime || 0;
+                  const hit = cuts.find(c => t >= c.start_sec && t < c.end_sec) || null;
+                  info.innerHTML = hit
+                    ? `<b>재생바 ${{fmt(t)}}</b> · 싱크: <b>${{hit.title}}</b> <span style="color:#9ca3af;">(길이 ${{fmt(hit.duration_sec)}})</span>`
+                    : `<b>재생바 ${{fmt(t)}}</b> · 연결된 콘티 없음`;
+                }}
+
+                function pushToUrl(force) {{
+                  if (!vid) return;
+                  const now = Date.now();
+                  if (!force && now - lastPush < 900) return;
+                  lastPush = now;
+                  try {{
+                    const url = new URL(window.parent.location.href);
+                    url.searchParams.set("t", (vid.currentTime || 0).toFixed(2));
+                    window.parent.history.replaceState({{}}, "", url.toString());
+                  }} catch (e) {{}}
+                }}
+
+                if (vid) {{
+                  vid.addEventListener("loadedmetadata", () => {{
+                    if (targetSec > 0 && Math.abs(vid.currentTime - targetSec) > 0.6) {{
+                      vid.currentTime = targetSec;
+                    }}
+                    renderSync();
+                  }});
+                  vid.addEventListener("seeked", () => {{
+                    renderSync();
+                    pushToUrl(true);
+                  }});
+                  vid.addEventListener("timeupdate", () => {{
+                    renderSync();
+                    pushToUrl(false);
+                  }});
+                  if (btn) {{
+                    btn.addEventListener("click", () => {{
+                      const t = (vid.currentTime || 0).toFixed(2);
+                      const url = new URL(window.parent.location.href);
+                      url.searchParams.set("t", t);
+                      window.parent.location.assign(url.toString());
+                    }});
                   }}
-                  updateCut();
-                }});
-                vid.addEventListener("timeupdate", updateCut);
-              }}
+                }}
+              }})();
             </script>
             """
-            components.html(embed_html, height=495)
+            components.html(embed_html, height=530)
+            st.caption(f"재생 소스: {src_label} · 영상 재생바를 움직인 뒤 **현재 재생바 위치로 콘티/마킹 동기화**를 누르면 슬라이더·마킹·우측 패널이 해당 초로 맞춰집니다.")
+        elif has_local_video:
+            st.video(str(play_p), start_time=int(cur_sec))
+            st.caption(f"대용량 로컬 영상: `{play_p.name}` ({format_size(play_p)}) · 아래 슬라이더로 재생바 위치를 동기화하세요.")
         else:
             st.markdown(
                 "<div class='placeholder-16x9' style='min-height:320px;'>"
@@ -427,12 +510,12 @@ def render_live_sync_video(
     active_sb = None
     for sb in storyboards:
         s, e = get_clip_range(sb)
-        if s <= cur_sec < e:
+        if s <= synced_sec < e:
             active_sb = sb
             break
     if active_sb is None and storyboards:
         last_s, last_e = get_clip_range(storyboards[-1])
-        if cur_sec >= last_e:
+        if synced_sec >= last_e:
             active_sb = storyboards[-1]
 
     with right_col:
@@ -448,6 +531,7 @@ def render_live_sync_video(
         else:
             st.markdown("<div class='placeholder-16x9'>현재 재생바 위치에 해당하는 콘티가 없습니다.</div>", unsafe_allow_html=True)
         st.markdown("</div>", unsafe_allow_html=True)
+    return synced_sec
 
 
 def render_portfolio_view(data: dict[str, Any]) -> None:
@@ -522,9 +606,12 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
 
     state_key = f"play_sec_{project['id']}"
     st.session_state.setdefault(state_key, 0.0)
+    q_sec = _read_query_time_sec()
+    if q_sec is not None and abs(q_sec - float(st.session_state[state_key])) > 0.25:
+        st.session_state[state_key] = min(max(duration, 1.0), float(q_sec))
     cur_sec = float(st.session_state[state_key])
 
-    render_live_sync_video(play_p, stream_url, filtered_sbs, cur_sec)
+    render_live_sync_video(play_p, stream_url, filtered_sbs, cur_sec, project["id"])
 
     c1, c2, c3, c4 = st.columns([1.2, 1.2, 6.2, 1.8])
     with c1:
@@ -549,6 +636,7 @@ def render_portfolio_view(data: dict[str, Any]) -> None:
         )
         if scrub != cur_sec:
             st.session_state[state_key] = float(scrub)
+            _write_query_time_sec(float(scrub))
             cur_sec = float(scrub)
     with c4:
         st.markdown(
@@ -627,6 +715,9 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
     vid = project.setdefault("video", {})
     duration = float(vid.get("duration_sec") or 85.0)
     state_key = f"play_sec_{project['id']}"
+    q_sec = _read_query_time_sec()
+    if q_sec is not None and abs(q_sec - float(st.session_state.get(state_key, 0.0))) > 0.25:
+        st.session_state[state_key] = min(max(duration, 1.0), float(q_sec))
     cur_sec = float(st.session_state.get(state_key, 0.0))
 
     t_vid, t_asset, t_tl, t_proj = st.tabs([
@@ -682,7 +773,9 @@ def render_admin_panel(data: dict[str, Any], project: dict[str, Any]) -> None:
             step=0.5,
             key=f"admin_playhead_{project['id']}",
         )
-        st.session_state[state_key] = float(playhead_sec)
+        if float(playhead_sec) != cur_sec:
+            st.session_state[state_key] = float(playhead_sec)
+            _write_query_time_sec(float(playhead_sec))
 
         m_col1, m_col2, m_col3 = st.columns(3)
         with m_col1:
